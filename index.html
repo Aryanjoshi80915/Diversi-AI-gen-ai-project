@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DiversiAI — Investment Diversification Guide</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-avatar">
+        <div class="brand-avatar-inner">◈</div>
+        <span class="brand-online-dot"></span>
+      </div>
+      <div>
+        <div class="brand-name">DiversiAI</div>
+        <div class="brand-status"><span class="online-pulse"></span> Online · Smart Investment Advisor</div>
+      </div>
+    </div>
+
+    <div class="panel pb-panel">
+      <div class="panel-label"><span class="panel-icon">📂</span> Portfolio Builder</div>
+
+      <!-- Holdings list -->
+      <div id="holdings-list" class="holdings-list"></div>
+
+      <!-- Add holding form — stacked layout with labels -->
+      <div class="pb-form">
+        <div class="pb-field">
+          <label class="pb-label">Asset / Ticker</label>
+          <input id="h-name" class="inp" placeholder="e.g. RELIANCE, Gold, BTC" maxlength="12"/>
+        </div>
+        <div class="pb-row2">
+          <div class="pb-field">
+            <label class="pb-label">Allocation %</label>
+            <input id="h-alloc" class="inp" placeholder="e.g. 30" type="number" min="1" max="100"/>
+          </div>
+          <div class="pb-field">
+            <label class="pb-label">Asset Type</label>
+            <select id="h-type" class="inp sel">
+              <option value="stock">📈 Stock</option>
+              <option value="etf">🗂️ ETF / Index Fund</option>
+              <option value="bond">🏦 Bond / Debt</option>
+              <option value="crypto">₿ Crypto</option>
+              <option value="commodity">🪙 Commodity</option>
+              <option value="real_estate">🏠 Real Estate / REIT</option>
+              <option value="cash">💵 Cash / FD</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn-add" onclick="addHolding()">＋ Add to Portfolio</button>
+      </div>
+
+      <!-- Allocation bar -->
+      <div class="alloc-bar-wrap" id="alloc-bar-wrap" style="display:none">
+        <div class="alloc-bar-label">
+          <span>Total Allocated</span>
+          <span id="alloc-total-pct">0%</span>
+        </div>
+        <div class="alloc-bar-track">
+          <div class="alloc-bar-fill" id="alloc-bar-fill"></div>
+        </div>
+      </div>
+
+      <!-- Risk profile -->
+      <div class="pb-field" style="margin-top:10px">
+        <label class="pb-label">🎯 Risk Profile</label>
+        <div class="risk-options">
+          <label class="risk-opt">
+            <input type="radio" name="risk" value="conservative"/>
+            <span class="risk-opt-box">
+              <span class="risk-opt-icon">🛡️</span>
+              <span class="risk-opt-text">Conservative</span>
+            </span>
+          </label>
+          <label class="risk-opt">
+            <input type="radio" name="risk" value="moderate" checked/>
+            <span class="risk-opt-box">
+              <span class="risk-opt-icon">⚖️</span>
+              <span class="risk-opt-text">Moderate</span>
+            </span>
+          </label>
+          <label class="risk-opt">
+            <input type="radio" name="risk" value="aggressive"/>
+            <span class="risk-opt-box">
+              <span class="risk-opt-icon">🚀</span>
+              <span class="risk-opt-text">Aggressive</span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <button class="btn-analyze" onclick="analyzePortfolio()">⚡ Analyze &amp; Get AI Advice</button>
+    </div>
+
+    <div class="panel score-card" id="score-card" style="display:none">
+      <div class="panel-label"><span class="panel-icon">📊</span> Portfolio Score</div>
+      <div class="score-wrap">
+        <div class="donut-wrap">
+          <canvas id="donut-chart" width="110" height="110"></canvas>
+          <div class="donut-center"><span id="score-num">—</span><small>/100</small></div>
+        </div>
+        <div class="score-info">
+          <div class="risk-chip" id="risk-chip">—</div>
+          <div class="score-facts" id="score-facts"></div>
+        </div>
+      </div>
+      <div class="suggestions-box" id="suggestions-box"></div>
+    </div>
+
+    <div class="panel" id="pie-panel" style="display:none">
+      <div class="panel-label"><span class="panel-icon">🥧</span> Allocation</div>
+      <canvas id="pie-chart" height="170"></canvas>
+    </div>
+
+    <div class="panel">
+      <div class="panel-label"><span class="panel-icon">📈</span> Live Quote</div>
+      <div class="quote-form">
+        <input id="quote-sym" class="inp" placeholder="e.g. AAPL, TSLA" maxlength="8"
+               onkeydown="if(event.key==='Enter') fetchQuote()"/>
+        <button class="btn-quote" onclick="fetchQuote()">→</button>
+      </div>
+      <div id="quote-result"></div>
+    </div>
+    <!-- Recent Chats -->
+    <div class="panel" id="recent-chats-panel">
+      <div class="panel-label-row">
+        <div class="panel-label" style="margin-bottom:0"><span class="panel-icon">🕒</span> Recent Chats</div>
+        <button class="clear-chats-btn" onclick="clearAllChats()" title="Clear all chats">Clear</button>
+      </div>
+      <div id="recent-chats-list">
+        <div class="no-chats-msg">No recent chats yet.<br>Start a conversation!</div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- CHAT -->
+  <div class="chat-shell">
+
+    <div class="chat-header">
+      <div class="chat-header-left">
+        <div class="header-avatar">
+          <span>◈</span>
+          <span class="header-online"></span>
+        </div>
+        <div class="header-info">
+          <div class="header-name">DiversiAI</div>
+          <div class="header-sub">Investment Diversification Guide · Finance only</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="new-chat-btn" onclick="startNewChat()">✏️ New Chat</button>
+        <button class="kb-btn" onclick="openKB()" title="Knowledge Base">📚 Knowledge Base</button>
+        <div class="header-badge">🔒 Finance Only</div>
+      </div>
+    </div>
+
+    <div class="ticker">
+      <div class="ticker-inner" id="ticker-inner">
+        <span>NIFTY 50 &nbsp;<b>—</b>&nbsp;<em>Loading...</em></span>
+      </div>
+    </div>
+
+    <div class="date-divider"><span>Today</span></div>
+
+    <div class="messages" id="messages"></div>
+
+    <div class="chips" id="chips">
+      <button class="chip" onclick="chip(this)">How diversified should my portfolio be?</button>
+      <button class="chip" onclick="chip(this)">Best ETFs for a beginner investor?</button>
+      <button class="chip" onclick="chip(this)">Should I add international stocks?</button>
+      <button class="chip" onclick="chip(this)">Explain the 60/40 portfolio strategy</button>
+      <button class="chip" onclick="chip(this)">Safe haven assets during a recession?</button>
+      <button class="chip" onclick="chip(this)">What is asset correlation?</button>
+    </div>
+
+    <!-- Voice status bar (shown while listening) -->
+    <div id="voice-status">
+      <div class="voice-waves">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <span id="voice-status-text">Listening… speak your question</span>
+      <button onclick="stopVoice()" style="margin-left:auto;background:none;border:none;color:var(--red);cursor:pointer;font-size:12px;font-weight:600;">✕ Cancel</button>
+    </div>
+
+    <div class="input-bar">
+      <div class="input-wrap">
+        <textarea id="user-input" placeholder="Type your investment question…"
+                  onkeydown="handleKey(event)" oninput="autoResize(this)" rows="1"></textarea>
+      </div>
+      <button id="mic-btn" onclick="toggleVoice()" title="Voice input">
+        <svg id="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2" width="6" height="11" rx="3"/>
+          <path d="M19 10a7 7 0 0 1-14 0"/>
+          <line x1="12" y1="19" x2="12" y2="22"/>
+          <line x1="8"  y1="22" x2="16" y2="22"/>
+        </svg>
+      </button>
+      <button id="send-btn" onclick="sendMessage()">
+        <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </div>
+
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
+<!-- ══════════  KNOWLEDGE BASE MODAL  ══════════ -->
+<div id="kb-overlay" onclick="closeKB()" style="display:none"></div>
+<div id="kb-modal" style="display:none">
+  <div class="kb-header">
+    <div>
+      <h2>📚 Knowledge Base</h2>
+      <p>Data sources &amp; domain knowledge that power DiversiAI</p>
+    </div>
+    <button class="kb-close" onclick="closeKB()">✕</button>
+  </div>
+
+  <!-- Tabs -->
+  <div class="kb-tabs">
+    <button class="kb-tab active" onclick="switchTab('sources', this)">🌐 Data Sources</button>
+    <button class="kb-tab" onclick="switchTab('faqs', this)">❓ Domain FAQs</button>
+    <button class="kb-tab" onclick="switchTab('intents', this)">🎯 User Intents</button>
+    <button class="kb-tab" onclick="switchTab('prompt', this)">🤖 Prompt Design</button>
+  </div>
+
+  <div class="kb-body">
+
+    <!-- TAB 1: Data Sources -->
+    <div id="tab-sources" class="kb-tab-content active">
+      <p class="kb-intro">The following trusted sources were studied to build DiversiAI's domain knowledge and ensure accurate, India-specific investment guidance.</p>
+
+      <div class="kb-source-grid">
+        <div class="kb-source-card">
+          <div class="kb-source-icon">🏛️</div>
+          <div>
+            <div class="kb-source-name">SEBI (Securities &amp; Exchange Board of India)</div>
+            <div class="kb-source-url">sebi.gov.in</div>
+            <div class="kb-source-desc">Regulatory framework, investor protection guidelines, mutual fund regulations, REIT/InvIT rules.</div>
+          </div>
+        </div>
+        <div class="kb-source-card">
+          <div class="kb-source-icon">📊</div>
+          <div>
+            <div class="kb-source-name">NSE India (National Stock Exchange)</div>
+            <div class="kb-source-url">nseindia.com</div>
+            <div class="kb-source-desc">NIFTY indices methodology, sector classifications, market cap definitions, ETF listings.</div>
+          </div>
+        </div>
+        <div class="kb-source-card">
+          <div class="kb-source-icon">📈</div>
+          <div>
+            <div class="kb-source-name">BSE India (Bombay Stock Exchange)</div>
+            <div class="kb-source-url">bseindia.com</div>
+            <div class="kb-source-desc">SENSEX composition, index calculations, listed securities data, market statistics.</div>
+          </div>
+        </div>
+        <div class="kb-source-card">
+          <div class="kb-source-icon">🏦</div>
+          <div>
+            <div class="kb-source-name">AMFI (Association of Mutual Funds in India)</div>
+            <div class="kb-source-url">amfiindia.com</div>
+            <div class="kb-source-desc">Mutual fund categories, SIP data, NAV information, fund performance metrics, investor FAQs.</div>
+          </div>
+        </div>
+        <div class="kb-source-card">
+          <div class="kb-source-icon">🏅</div>
+          <div>
+            <div class="kb-source-name">RBI (Reserve Bank of India)</div>
+            <div class="kb-source-url">rbi.org.in</div>
+            <div class="kb-source-desc">LRS scheme rules, bond rates, forex regulations, Sovereign Gold Bond issuance details.</div>
+          </div>
+        </div>
+        <div class="kb-source-card">
+          <div class="kb-source-icon">💰</div>
+          <div>
+            <div class="kb-source-name">Income Tax Department India</div>
+            <div class="kb-source-url">incometax.gov.in</div>
+            <div class="kb-source-desc">LTCG/STCG tax rates, Section 80C deductions, ELSS tax benefits, capital gains rules.</div>
+          </div>
+        </div>
+        <div class="kb-source-card">
+          <div class="kb-source-icon">📰</div>
+          <div>
+            <div class="kb-source-name">Economic Times Markets</div>
+            <div class="kb-source-url">economictimes.com/markets</div>
+            <div class="kb-source-desc">Common investor queries, market terminology, portfolio strategy articles, sector analysis.</div>
+          </div>
+        </div>
+        <div class="kb-source-card">
+          <div class="kb-source-icon">📖</div>
+          <div>
+            <div class="kb-source-name">Investopedia (Indian context)</div>
+            <div class="kb-source-url">investopedia.com</div>
+            <div class="kb-source-desc">Diversification theory, HHI index formula, asset correlation concepts, risk metrics definitions.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: Domain FAQs -->
+    <div id="tab-faqs" class="kb-tab-content">
+      <p class="kb-intro">These are real frequently asked questions collected from investor forums, SEBI resources, and AMFI, used to train DiversiAI's response quality.</p>
+
+      <div class="kb-faq-list">
+        <div class="kb-faq-cat">Portfolio Diversification</div>
+        <div class="kb-faq-item"><span class="kb-q">Q</span><span>How much of my portfolio should be in equities vs debt?</span></div>
+        <div class="kb-faq-item"><span class="kb-q">Q</span><span>What is the ideal number of stocks to hold?</span></div>
+        <div class="kb-faq-item"><span class="kb-q">Q</span><span>How do I diversify across sectors in the Indian market?</span></div>
+        <div class="kb-faq-item"><span class="kb-q">Q</span><span>What is over-diversification and how does it hurt returns?</span></div>
+
+        <div class="kb-faq-cat">Mutual Funds &amp; SIP</div>
+        <div class="kb-faq-item"><span class="kb-q">Q</span><span>What is the difference between large-cap, mid-cap, and small-cap funds?</span></div>
+        <div class="kb-faq-item"><span class="kb-q">Q</span><span>How much SIP amount is needed to build ₹1 crore corpus?</span></div>
+        <div class="kb-faq-item"><span class="kb-q">Q</span><span>Which is better — lump sum or SIP investment?</span></div>
+        <div class="kb-faq-item"><span class="kb-q">Q</span><span>What are ELSS funds and how do they save tax under 80C?</span></div>
+
+        <div class="kb-faq-cat">Gold &amp; Commodities</div>
+        <div class="kb-faq-item"><span class="kb-q">Q</span><span>Should I buy physical gold, Gold ETF, or Sovereign Gold Bond?</span></div>
+        <div class="kb-faq-item"><span class="kb-q">Q</span><span>What percentage of portfolio should be in gold?</span></div>
+
+        <div class="kb-faq-cat">Risk &amp; Tax</div>
+        <div class="kb-faq-item"><span class="kb-q">Q</span><span>What is LTCG tax on equity mutual funds in India?</span></div>
+        <div class="kb-faq-item"><span class="kb-q">Q</span><span>How does portfolio rebalancing work and when should I do it?</span></div>
+        <div class="kb-faq-item"><span class="kb-q">Q</span><span>What are safe-haven assets during a market crash?</span></div>
+
+        <div class="kb-faq-cat">International Diversification</div>
+        <div class="kb-faq-item"><span class="kb-q">Q</span><span>Can Indian investors invest in US stocks directly?</span></div>
+        <div class="kb-faq-item"><span class="kb-q">Q</span><span>What is the LRS (Liberalised Remittance Scheme) limit for investments?</span></div>
+        <div class="kb-faq-item"><span class="kb-q">Q</span><span>Which international mutual funds are available in India?</span></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: User Intents -->
+    <div id="tab-intents" class="kb-tab-content">
+      <p class="kb-intro">These common user intents were identified from investor communities and used to define what DiversiAI should and should not answer.</p>
+
+      <div class="kb-intent-grid">
+        <div class="kb-intent-card allowed">
+          <div class="kb-intent-header"><span>✅ Allowed Intents</span></div>
+          <div class="kb-intent-item">Analyze and score my portfolio</div>
+          <div class="kb-intent-item">Suggest diversification strategies</div>
+          <div class="kb-intent-item">Recommend Indian ETFs or mutual funds</div>
+          <div class="kb-intent-item">Explain NIFTY/SENSEX indices</div>
+          <div class="kb-intent-item">Calculate SIP returns</div>
+          <div class="kb-intent-item">Compare asset classes (gold vs stocks)</div>
+          <div class="kb-intent-item">Explain LTCG/STCG tax implications</div>
+          <div class="kb-intent-item">Suggest rebalancing strategies</div>
+          <div class="kb-intent-item">Explain investment terminology</div>
+          <div class="kb-intent-item">Greet and introduce the bot</div>
+        </div>
+        <div class="kb-intent-card blocked">
+          <div class="kb-intent-header"><span>❌ Blocked Intents</span></div>
+          <div class="kb-intent-item">Questions about cooking, weather, sports</div>
+          <div class="kb-intent-item">General coding or tech questions</div>
+          <div class="kb-intent-item">Personal relationship advice</div>
+          <div class="kb-intent-item">News or current events unrelated to finance</div>
+          <div class="kb-intent-item">Stock tips or guaranteed returns</div>
+          <div class="kb-intent-item">Specific buy/sell recommendations</div>
+          <div class="kb-intent-item">Predictions of stock prices</div>
+          <div class="kb-intent-item">Any non-investment domain queries</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: Prompt Design -->
+    <div id="tab-prompt" class="kb-tab-content">
+      <p class="kb-intro">Here's how domain knowledge from data collection directly influenced the system prompt design for DiversiAI.</p>
+
+      <div class="kb-prompt-list">
+        <div class="kb-prompt-item">
+          <div class="kb-prompt-source">📌 Source: SEBI &amp; AMFI guidelines</div>
+          <div class="kb-prompt-decision">Prompt instruction added:</div>
+          <div class="kb-prompt-text">"Always frame advice as educational, not legal or financial advice" — to comply with SEBI investor protection guidelines.</div>
+        </div>
+        <div class="kb-prompt-item">
+          <div class="kb-prompt-source">📌 Source: NSE/BSE index methodology</div>
+          <div class="kb-prompt-decision">Prompt instruction added:</div>
+          <div class="kb-prompt-text">"Refer to NIFTY 50, SENSEX, NIFTY Midcap, NIFTY Smallcap as primary benchmarks" — identified from NSE index classification study.</div>
+        </div>
+        <div class="kb-prompt-item">
+          <div class="kb-prompt-source">📌 Source: Income Tax Department (80C, LTCG rules)</div>
+          <div class="kb-prompt-decision">Prompt instruction added:</div>
+          <div class="kb-prompt-text">"Consider Indian tax implications: LTCG (10% above ₹1L), STCG (15%), 80C deductions, ELSS tax saving" — collected directly from incometax.gov.in.</div>
+        </div>
+        <div class="kb-prompt-item">
+          <div class="kb-prompt-source">📌 Source: RBI LRS scheme documentation</div>
+          <div class="kb-prompt-decision">Prompt instruction added:</div>
+          <div class="kb-prompt-text">"When mentioning international diversification, explain LRS (Liberalised Remittance Scheme)" — from RBI circular study.</div>
+        </div>
+        <div class="kb-prompt-item">
+          <div class="kb-prompt-source">📌 Source: Common investor FAQs (ET, Investopedia)</div>
+          <div class="kb-prompt-decision">Prompt instruction added:</div>
+          <div class="kb-prompt-text">"Suggest Indian ETFs and index funds: Nifty 50 ETFs, Mirae Asset, SBI, HDFC, Axis, UTI, ICICI Prudential" — curated from top fund recommendations across trusted portals.</div>
+        </div>
+        <div class="kb-prompt-item">
+          <div class="kb-prompt-source">📌 Source: Investopedia diversification theory</div>
+          <div class="kb-prompt-decision">Algorithm implemented:</div>
+          <div class="kb-prompt-text">HHI (Herfindahl-Hirschman Index) formula used in the /analyze route to calculate concentration risk — directly from academic diversification literature.</div>
+        </div>
+        <div class="kb-prompt-item">
+          <div class="kb-prompt-source">📌 Source: Investor community query analysis</div>
+          <div class="kb-prompt-decision">Domain lock implemented:</div>
+          <div class="kb-prompt-text">Out-of-domain refusal message crafted after identifying that users commonly try off-topic queries — ensures the bot stays reliable and domain-focused.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>
